@@ -44,7 +44,17 @@ def init():
     conn = sqlite3.connect(path, timeout=8)
     try:
         conn.execute("PRAGMA journal_mode = WAL")
-        conn.executescript((ROOT / "kit" / "schema.sql").read_text(encoding="utf8"))
+        if conn.execute("PRAGMA user_version").fetchone()[0] > 2:
+            raise RuntimeError("数据库来自更高版本，请使用相应版本的程序")
+        schema = (ROOT / "kit" / "schema.sql").read_text(encoding="utf8")
+        conn.executescript("BEGIN IMMEDIATE;\n" + schema)
+        # The earliest preview database did not persist a job's plan.
+        if "plan" not in {c[1] for c in conn.execute("PRAGMA table_info(jobs)")}:
+            conn.execute("ALTER TABLE jobs ADD COLUMN plan TEXT NOT NULL DEFAULT 'free'")
+            conn.execute("""UPDATE jobs SET plan='pro' WHERE user_id IN
+                         (SELECT id FROM users WHERE plan='pro' AND period_end=jobs.period_end)""")
+        conn.execute("PRAGMA user_version=2")
+        conn.commit()
     finally:
         conn.close()
 
@@ -66,3 +76,11 @@ def user_view(row):
     )}
     data.update(quota=PLANS[row["plan"]]["quota"], balance=row["bonus"] + row["remaining"])
     return data
+
+
+def activate_pro(conn, uid, stamp):
+    """Both sandbox orders and vouchers use the same 30-day entitlement."""
+    conn.execute("UPDATE users SET plan='pro',remaining=?,period_end=? WHERE id=?",
+                 (PLANS["pro"]["quota"], stamp+PERIOD, uid))
+    # A parallel sandbox order must no longer be confirmable after redemption.
+    conn.execute("UPDATE orders SET status='cancelled' WHERE user_id=? AND status='pending'", (uid,))

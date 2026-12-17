@@ -5,14 +5,14 @@ import shutil
 from playwright.sync_api import sync_playwright, expect
 
 
-def run():
+def run(url="http://127.0.0.1:13002/"):
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=shutil.which("chromium"), headless=True)
         page = browser.new_page(viewport={"width":1440,"height":960})
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.set_default_timeout(5000)
-        page.goto("http://127.0.0.1:13002/")
+        page.goto(url)
         expect(page.locator(".hero h1")).to_contain_text("会议碎片")
         assert page.locator("body").evaluate("b => b.scrollWidth <= innerWidth")
         Path("data").mkdir(exist_ok=True)
@@ -53,7 +53,7 @@ def run():
         page.locator('[data-act="billing"]').click()
         page.locator('[data-act="checkout"]').click()
         page.locator('[data-act="pay"]').click()
-        expect(page.locator('.orders')).to_contain_text("模拟成功")
+        expect(page.locator('.order-list')).to_contain_text("模拟成功")
         expect(page.locator('.balance')).to_contain_text("300")
         page.locator('[data-act="logout"]').click()
         expect(page.locator(".hero h1")).to_contain_text("会议碎片")

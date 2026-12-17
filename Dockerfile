@@ -5,8 +5,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && useradd --create-home --uid 10001 foldnote && mkdir data && chown foldnote:foldnote data
 COPY kit ./kit
 COPY web ./web
-COPY run.sh manage.py ./
-RUN chmod -R a+rX kit web && chmod 755 run.sh && chmod 644 manage.py
+COPY run.sh manage.sh manage.py ./
+RUN chmod -R a+rX kit web && chmod 755 run.sh manage.sh && chmod 644 manage.py
 USER foldnote
 VOLUME ["/app/data"]
 EXPOSE 3002

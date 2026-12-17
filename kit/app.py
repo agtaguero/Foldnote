@@ -9,27 +9,22 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import admin, auth, billing, storage, writer
+from . import admin, auth, billing, config as settings, storage, vouchers, writer
 
 
 @asynccontextmanager
 async def lifespan(_):
-    storage.init()
+    settings.validate()
     writer.validate_config()
-    origin = os.getenv("APP_ORIGIN", "")
-    if origin:
-        url = urlsplit(origin)
-        if (url.scheme not in {"http", "https"} or not url.hostname or url.username or url.password
-                or url.path or url.query or url.fragment):
-            raise RuntimeError("APP_ORIGIN 格式示例为 https://example.com，末尾不加 /")
+    storage.init()
     with storage.db(write=True) as conn:
         writer.recover(conn)
     yield
 
 
-app = FastAPI(title="Foldnote · 叠笺", version="1.0.0", lifespan=lifespan,
+app = FastAPI(title="Foldnote · 叠笺", version="1.1.0", lifespan=lifespan,
               docs_url=None, redoc_url=None, openapi_url=None)
-for route in (auth.router, writer.router, billing.router, admin.router):
+for route in (auth.router, writer.router, billing.router, admin.router, vouchers.router):
     app.include_router(route)
 
 
@@ -41,6 +36,10 @@ async def invalid_input(_, exc):
 
 @app.middleware("http")
 async def security(request: Request, call_next):
+    if settings.public() and request.url.path != "/health":
+        expected_host = urlsplit(os.environ["APP_ORIGIN"]).netloc.lower()
+        if request.headers.get("host", "").lower() != expected_host:
+            return JSONResponse({"detail": "请求主机不匹配"}, 400)
     if request.method not in ("GET", "HEAD"):
         length = request.headers.get("content-length", "")
         if not length.isdigit() or len(length)>6 or int(length)>64000 or "transfer-encoding" in request.headers:
@@ -61,6 +60,8 @@ async def security(request: Request, call_next):
         "Content-Security-Policy": "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
         "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
     })
+    if settings.public() and request.url.path != "/health":
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
     return response
 
 
@@ -73,7 +74,8 @@ def health():
 
 @app.get("/api/config")
 def config():
-    return {"engine": writer.engine(), "sandbox": billing.sandbox(), "plans": storage.PLANS}
+    return {"engine": writer.engine(), "sandbox": billing.sandbox(), "plans": storage.PLANS,
+            "registration": settings.registration_open(), "public": settings.public()}
 
 
 INDEX = Template((storage.ROOT / "kit" / "index.html").read_text(encoding="utf-8"))

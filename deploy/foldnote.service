@@ -1,0 +1,27 @@
+[Unit]
+Description=Foldnote SaaS
+After=network.target
+
+[Service]
+User=foldnote
+Group=foldnote
+WorkingDirectory=/opt/foldnote
+EnvironmentFile=/etc/foldnote.env
+Environment=HOST=127.0.0.1 PORT=3002 DB_PATH=/var/lib/foldnote/app.db PYTHONDONTWRITEBYTECODE=1
+StateDirectory=foldnote
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/opt/foldnote/run.sh
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=multi-user.target

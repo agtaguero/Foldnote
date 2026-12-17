@@ -18,7 +18,7 @@ class Suite(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        env = patch.dict(os.environ, DB_PATH=tmp.name+"/test.db", APP_ORIGIN="", AI_URL="",
+        env = patch.dict(os.environ, DB_PATH=tmp.name+"/test.db", APP_ORIGIN="", AI_URL="", DEPLOYMENT="local", REGISTRATION_MODE="open",
                          BILLING_MODE="sandbox", SANDBOX_WEBHOOK_SECRET="")
         env.start()
         self.addCleanup(env.stop)

@@ -1,0 +1,11 @@
+# Only run after pointing a domain you control at this host.
+# Configure the same hostname in Foldnote's APP_ORIGIN.
+notes.example.org {
+    encode zstd gzip
+    request_body {
+        max_size 64KB
+    }
+    reverse_proxy 127.0.0.1:3002 {
+        header_up Host {http.request.host}
+    }
+}

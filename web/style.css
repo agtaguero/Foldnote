@@ -281,3 +281,89 @@ body[data-theme="night"] .features article:first-child svg{color:#254c6b;backgro
   footer>span{width:100%}
 }
 
+
+/* Accounts and single-use vouchers */
+[hidden]{display:none!important}
+.desk .user{max-width:62%;gap:6px}
+.account-button{font-size:14px;gap:5px}
+.account-button span{flex:none}
+select{width:100%;margin-top:7px;color:inherit;font:inherit;background:#fafcf9;border:1px solid #ccd8cd;padding:12px;border-radius:11px}
+.field-stack,.account-panel,.batch-label{display:grid;gap:12px}
+.field-stack label{display:block;margin:0;font-size:14px;color:var(--ink);font-weight:570}
+.field-stack input,.field-stack select{margin-top:6px}
+.field-stack .primary{margin-top:0}
+.field-stack .form-error:empty{display:none}
+.field-stack small{line-height:1.55}
+.account-panel dl{margin:0 0 8px}
+.account-panel dt{font-size:13px;color:var(--muted)}
+.account-panel dd{margin:0 0 13px}
+.issue-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.voucher-intro,.code-field,.download-link,.ticket-tabs,.batch-row,.ticket-row,.gift-icon{display:flex;align-items:center;gap:12px}
+.voucher-banner,.redeem-panel{
+  background:linear-gradient(110deg,#edf6e9,#f8fbf3);
+  border-color:#c7e0c7;padding:20px 23px
+}
+.voucher-banner{margin-bottom:18px}
+.redeem-panel{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}
+.gift-icon{justify-content:center;width:48px;height:48px;border-radius:14px;background:#d6edd1;color:var(--green);flex:none}
+.gift-icon svg{width:24px;height:24px}
+.code-field{gap:9px}
+.code-field input{min-width:0;background:white;padding:11px 13px}
+.redeem-panel .form-error:not(:empty){margin-top:6px}
+.code-status{display:inline-flex;align-items:center;border-radius:8px;background:#f1f3f0;color:var(--muted);padding:3px 10px;font-size:13px;white-space:nowrap}
+.code-status.ready{background:#e7f4e0;color:#236341}
+.code-status.used{background:#e6eefb;color:#365e89}
+.code-status.revoked{background:#faeee9;color:#914729}
+.voucher-title{margin-bottom:15px}
+.voucher-title .plain{padding-left:0}
+.batch-row,.ticket-row{padding:18px 0;justify-content:space-between;border-bottom:1px solid var(--line)}
+.batch-label{gap:2px;flex:1}
+.batch-meter{width:30%;margin-right:24px;font-size:14px}
+.batch-meter progress{margin:6px 0}
+.pager{padding-top:15px;font-size:14px}
+.ticket-row:last-child{border-bottom:none}
+.ticket-row>div:first-child{width:46%}
+.ticket-row>div:nth-child(2){flex:1}
+.ticket-row small{margin-top:4px}
+.code-mask{font-family:ui-monospace,monospace;letter-spacing:.06em;font-weight:580}
+.ticket-tabs{gap:6px;flex-wrap:wrap;padding-bottom:9px;border-bottom:1px solid var(--line)}
+.ticket-tabs button{font-size:14px;padding:8px 10px}
+.download-link{padding:8px 12px;border:1px solid #cbdbce;border-radius:10px;font-size:14px;font-weight:550;gap:5px}
+.reward-summary{background:#ecf6ea;border:1px solid #c3dfbd;padding:15px;border-radius:12px}
+.reward-summary small{display:block;margin-top:3px}
+.reveal-codes{width:min(92vw,565px)}
+.reveal-codes textarea{margin:0 0 14px;max-height:30vh;min-height:130px;font:15px/1.9 ui-monospace,monospace;white-space:pre;overflow:auto}
+.reveal-codes .plain.full{margin-top:8px}
+.work-title{overflow-wrap:anywhere}
+@media(max-width:1030px){
+  .redeem-panel{grid-template-columns:minmax(0,1fr);gap:14px}
+  .batch-meter{margin-right:6px}
+}
+@media(max-width:730px){
+  .account-button span{display:none}
+  .desk .user{max-width:68%;gap:1px}
+  .desk .user>span{font-size:12px}
+  .voucher-banner,.batch-detail-top{flex-wrap:wrap;gap:15px}
+  .voucher-banner,.redeem-panel{padding:17px}
+  .voucher-banner .primary{width:100%}
+  .gift-icon{width:40px;height:40px}
+  .code-field{gap:6px}
+  .code-field button{padding:10px 12px}
+  .code-field input{padding:11px 8px;font-size:14px}
+  .batch-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .batch-label{grid-column:span 2}
+  .batch-meter{width:auto;min-width:0}
+  .batch-row button{padding:8px 10px;justify-self:end;font-size:14px}
+  .batch-row button svg{display:none}
+  .ticket-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}
+  .ticket-row>div:first-child{width:auto;grid-column:span 2}
+  .ticket-row small{font-size:11px}
+  .ticket-tabs{gap:3px}
+  .ticket-tabs button{font-size:13px;padding:6px}
+  .voucher-title button,.download-link{font-size:14px;padding:8px}
+  .reveal-codes textarea{font-size:12px;padding:8px 4px}
+}
+@media(max-width:390px){
+  .code-field{align-items:stretch;flex-direction:column;gap:8px}
+  .issue-grid{grid-template-columns:minmax(0,1fr)}
+}

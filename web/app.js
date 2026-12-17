@@ -19,6 +19,7 @@ const names = {free:"免费版",pro:"专业版"};
 const sample = "春季新品项目例会\n首页视觉方案已通过，首批上线三款春季新品。\n小林负责周三前提交商品图。\n陈老师周五跟进首批用户反馈。\n第二批新品的上线日期待确认。";
 const icons = {
   arrow:'<path d="M4 12h16m-7-7 7 7-7 7"/>',
+  gift:'<path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C11 4 9 2 7 3S5 8 12 8ZM12 8c1-4 3-6 5-5s2 5-5 5z"/>',
   note:'<path d="M14 3H5v18h14V8zM14 3v5h5M9 12h6m-6 4h4"/>',
   check:'<path d="m5 6 1 1 3-3m3 2h7M5 12l1 1 3-3m3 2h7M5 18l1 1 3-3m3 2h7"/>',
   mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
@@ -68,6 +69,7 @@ async function api(url,body) {
 }
 
 function clearSession() {
+  entitlements.reset();
   Object.assign(state,{user:null,csrf:null,text:"",job:null,history:[],page:"write",busy:false,search:"",adminPage:1});
   modal.close();
   modal.innerHTML="";
@@ -111,7 +113,9 @@ function landing(){
   const english=state.lang==="en", plans=state.config.plans;
   document.documentElement.lang=english?"en":"zh-CN";
   document.title=t("叠笺 Foldnote · 会议整理助手","Foldnote · Meeting notes made useful");
-  const cta=state.user?"workspace":"register";
+  const open=state.config.registration;
+  const paidDemo=state.config.sandbox;
+  const cta=state.user?"workspace":open?"register":"login";
   const faq=[
     [t("原始会议记录会被保存吗？","Do you save my raw notes?"),
      t("叠笺不单独保存原文。历史记录会保留首行前 40 字作为标题和整理结果，其中可能包含原文内容，可以在工作台删除。","Foldnote stores the first 40 characters of your first line as a title, plus the output. These may include excerpts. Delete a saved record from your history at any time.")],
@@ -121,14 +125,14 @@ function landing(){
     [t("怎样扣除额度？","How do credits work?"),
      t("每次成功整理消耗 1 次，失败自动退回。每 30 天刷新免费额度，未用完的当期额度不结转。","Each successful request uses one credit. Failed requests are refunded. Free credits refresh every 30 days and do not roll over.")],
     [t("会真的扣款吗？","Will I be charged?"),
-     t("当前版本仅用于演示，没有连接支付机构，不收集银行卡或支付凭证，也不会自动续费。","This installation is for demonstration. It never requests card details, collects payment or renews automatically.")]
+     t("本站没有连接支付机构，不收集银行卡或支付凭证，也不会自动续费。","This site never requests card details, collects payment or renews automatically.")]
   ];
   app.innerHTML=`<div class="site ${english?"english":""}">
     <header class="public-nav wrap">${logo}
       <nav><a href="#how">${t("工作流程","How it works")}</a><a href="#plans">${t("套餐","Pricing")}</a><a href="#faq">${t("常见问题","FAQ")}</a></nav>
       <div class="flex"><button class="plain lang" data-act="language">${icon("globe")} ${t("EN","中文")}</button>
-      ${state.user?"":`<button class="plain" data-act="login">${t("登录","Sign in")}</button>`}
-      <button class="primary" data-act="${cta}">${state.user?t("进入工作台","Workspace"):t("免费开始","Get started")}</button></div>
+      ${state.user||!open?"":`<button class="plain" data-act="login">${t("登录","Sign in")}</button>`}
+      <button class="primary" data-act="${cta}">${state.user?t("进入工作台","Workspace"):open?t("免费开始","Get started"):t("登录","Sign in")}</button></div>
     </header>
     <main>
       <section class="hero wrap">
@@ -137,10 +141,10 @@ function landing(){
           <h1>${t("从会议碎片，","From notes")}<br><em>${t("到行动清单","to next steps")}</em>${t("。",".")}</h1>
           <p>${t("把零散的记录整理成清晰的会议纪要、行动清单和跟进邮件，让每个人都知道下一步做什么。","Turn rough meeting notes into a brief, an action list or a follow-up email so everyone knows what comes next.")}</p>
           <div class="hero-actions flex">
-            <button class="primary large" data-act="${cta}">${state.user?t("进入工作台","Workspace"):t("免费整理第一份","Start for free")} ${icon("arrow")}</button>
+            <button class="primary large" data-act="${cta}">${state.user?t("进入工作台","Workspace"):open?t("免费整理第一份","Start for free"):t("登录工作台","Sign in")} ${icon("arrow")}</button>
             <a href="#how">${t("了解工作流程","See how it works")}</a>
           </div>
-          <div class="fine">${icon("tick")} ${t(`每 30 天免费 ${plans.free.quota} 次 · 无需绑定银行卡`,`${plans.free.quota} free credits every 30 days · No card needed`)}</div>
+          <div class="fine">${icon("tick")} ${!open?t("请联系管理员开通账号","Contact your administrator for access"):t(`每 30 天免费 ${plans.free.quota} 次 · 无需绑定银行卡`,`${plans.free.quota} free credits every 30 days · No card needed`)}</div>
         </div>
         <div class="art">
           <span class="burst">✦</span><span class="burst small">✦</span>
@@ -162,30 +166,43 @@ function landing(){
       </section>
       <section class="plans wrap" id="plans">
         <h2>${t("选择合适的额度","Choose your allowance")}</h2>
-        <p>${t("演示套餐 · 无真实扣款 · 无自动续费","Demo plans · No real payments · No auto-renewal")}</p>
+        <p>${paidDemo?t("演示套餐 · 无真实扣款 · 无自动续费","Demo plans · No real payments · No auto-renewal"):t("可使用管理员发放的兑换码开通 · 无自动续费","Use a voucher to upgrade · No auto-renewal")}</p>
         <div class="plan-grid">${["free","pro"].map((plan,i)=>`<article class="plan ${i?"pro":""}">
           <h3>${t(names[plan],i?"Pro":"Free")}</h3>
-          <div class="amount">${price(plans[plan].price)} <small>/ ${t("30 天","30 days")}</small></div>
+          <div class="amount">${!paidDemo&&i?t("兑换码","Voucher"):price(plans[plan].price)} <small>/ ${t("30 天","30 days")}</small></div>
           <p>${t(`${plans[plan].quota} 次整理 · 包含全部三种格式和历史记录`,`${plans[plan].quota} credits · All formats and history`)}</p>
-          <button class="${i?"primary":"outline"}" data-act="${state.user?i?"billing":"workspace":"register"}">${i?t("查看演示套餐","Explore demo"):t("进入免费版","Start free")} ${icon("arrow")}</button>
+          <button class="${i?"primary":"outline"}" data-act="${state.user&&i?"billing":cta}">${i?paidDemo?t("查看演示套餐","Explore demo"):t("使用兑换码","Redeem voucher"):open?t("进入免费版","Start free"):t("登录","Sign in")} ${icon("arrow")}</button>
         </article>`).join("")}</div>
       </section>
       <section class="faq wrap" id="faq"><h2>${t("常见问题","Questions")}</h2>
         ${faq.map(([question,answer])=>`<details><summary>${question}</summary><p>${answer}</p></details>`).join("")}
       </section>
     </main>
-    <footer class="wrap">${logo}<button class="plain toggle-theme" data-act="theme">${document.body.dataset.theme==="night"?t("切换纸笺风格","Paper theme"):t("切换夜蓝风格","Night theme")}</button><span>${t("演示应用 · 不提供真实支付","Demo app · No real payments")}</span></footer>
+    <footer class="wrap">${logo}<button class="plain toggle-theme" data-act="theme">${document.body.dataset.theme==="night"?t("切换纸笺风格","Paper theme"):t("切换夜蓝风格","Night theme")}</button><span>${paidDemo?t("演示应用 · 不提供真实支付","Demo app · No real payments"):t("兑换码授权 · 不提供在线支付","Voucher access · No online payments")}</span></footer>
   </div>`;
 }
 
+modal.addEventListener("close",()=>{
+  if(modal.open)return;
+  modal.replaceChildren();
+  entitlements.discardSecrets();
+});
+window.addEventListener("pagehide",()=>{
+  if(modal.open)modal.close();
+  modal.replaceChildren();
+  entitlements.discardSecrets();
+  const input=document.querySelector("#redeem-preview input");
+  if(input)input.value="";
+});
 function dialog(title,content) {
+  modal.className="";
   modal.innerHTML=`<div class="dialog-top"><h2 id="dialogTitle">${title}</h2><button class="plain" data-act="close" aria-label="${t("关闭","Close")}">${icon("close")}</button></div>${content}`;
   if(!modal.open) modal.showModal();
   const field=modal.querySelector("input");
   if(field) field.focus();
 }
 function authForm(action){
-  const signup=action==="register";
+  const signup=action==="register"&&state.config.registration;
   dialog(signup?t("开启你的工作台","Create an account"):t("欢迎回来","Welcome back"),`
     <p>${signup?t("每 30 天提供免费额度，注册后直接使用。","Free credits every 30 days. The workspace is in Chinese."):t("登录叠笺，继续整理会议记录。","Sign in to your Chinese-language workspace.")}</p>
     <form id="auth" data-action="${action}">
@@ -194,7 +211,7 @@ function authForm(action){
       <div class="form-error" role="alert"></div>
       <button class="primary">${signup?t("注册并开始","Create account"):t("登录","Sign in")} ${icon("arrow")}</button>
     </form>
-    <button class="plain switch" data-act="${signup?"login":"register"}">${signup?t("已有账号？直接登录","Already registered? Sign in"):t("没有账号？免费注册","New here? Register for free")}</button>`);
+    <button ${state.config.registration?"":"hidden"} class="plain switch" data-act="${signup?"login":"register"}">${signup?t("已有账号？直接登录","Already registered? Sign in"):t("没有账号？免费注册","New here? Register for free")}</button>`);
 }
 
 function workspace(page="write"){
@@ -206,10 +223,11 @@ function workspace(page="write"){
   const tabs=[["write","整理会议","note"],["history","历史记录","history"],["billing","套餐与订单","wallet"]];
   if(user.role==="admin") tabs.push(["admin","管理后台","admin"]);
   app.innerHTML=`<div class="desk">
-    <header>${logo}<div class="user"><span>${esc(user.email)}</span><button class="plain" data-act="logout" title="退出登录" aria-label="退出登录">${icon("exit")}</button></div></header>
+    <header>${logo}<div class="user"><span>${esc(user.email)}</span>
+      <button class="plain account-button ${page==="security"?"current":""}" data-act="security" title="账号安全" aria-label="账号安全">${icon("lock")}<span>账号安全</span></button><button class="plain" data-act="logout" title="退出登录" aria-label="退出登录">${icon("exit")}</button></div></header>
     <div class="work-grid">
       <aside>
-        <nav>${tabs.map(([key,title,pic])=>`<button class="plain ${key===page?"current":""}" data-act="${key}">${icon(pic)}${title}</button>`).join("")}</nav>
+        <nav>${tabs.map(([key,title,pic])=>`<button class="plain ${key===page||(key==="admin"&&page==="batches")?"current":""}" data-act="${key}">${icon(pic)}${title}</button>`).join("")}</nav>
         <div class="balance" id="balance">${balance()}</div>
       </aside>
       <main id="work"><p class="loading">加载中…</p></main>
@@ -227,12 +245,19 @@ function workspace(page="write"){
       target.innerHTML=historyPage();
     }
     if(page==="billing"){
-      const [orders,profile]=await Promise.all([api("billing/orders"),api("me")]);
+      const [orders,profile,records]=await Promise.all([api("billing/orders"),api("me"),api("billing/redemptions")]);
       if(target!==$("#work"))return;
       if(!profile.user) return clearSession();
       state.user=profile.user;
       $("#balance").innerHTML=balance();
-      target.innerHTML=billingPage(orders);
+      target.innerHTML=billingPage(orders,records);
+    }
+    if(page==="security"){
+      const data=await api("account/security");
+      if(target===$("#work"))target.innerHTML=entitlements.securityPage(data);
+    }
+    if(page==="batches"){
+      await entitlements.adminBatches(target);
     }
     if(page==="admin"){
       const data=await api(`admin/summary?page=${state.adminPage}&search=${encodeURIComponent(state.search)}`);
@@ -285,24 +310,25 @@ function historyPage(){
       <button class="plain danger" data-act="delete-job" data-key="${i}" aria-label="删除记录">${icon("bin")}</button>
     </div>`).join(""):empty("还没有记录。试试在“整理会议”中填入示例。")}</section>`;
 }
-function billingPage(orders){
+function billingPage(orders,records){
   const u=state.user;
   const p=state.config.plans.pro;
   const status={paid:"模拟成功",cancelled:"已取消",pending:"待确认",expired:"已失效"};
-  return `${title("套餐与订单","本站仅演示订阅流程，无真实付款或自动续费。金额均为人民币。")}
+  return `${title("套餐与订单",state.config.sandbox?"可使用兑换码开通权益，也可体验沙盒订单。无真实付款或自动续费。":"填写管理员发放的兑换码开通权益，本站不提供在线支付。")}
   <div class="editor-grid">
     <section class="panel"><h3>当前套餐 · ${names[u.plan]}</h3>
       <div class="amount">${u.balance} <small>次可用</small></div>
       <p>本期剩余 ${u.remaining} / ${u.quota} 次，另赠 ${u.bonus} 次。</p>
       <small>${when(u.period_end)} ${u.plan==="free"?"刷新免费额度":"回到免费版"}</small>
     </section>
-    <section class="panel pro"><h3>专业版 · 沙盒</h3>
-      <div class="amount">${price(p.price)} <small>/ 30 天</small></div>
+    <section class="panel pro"><h3>专业版 · ${state.config.sandbox?"沙盒":"兑换码"}</h3>
+      <div class="amount">${state.config.sandbox?price(p.price):p.quota+" 次"} <small>/ 30 天</small></div>
       <p>每期 ${p.quota} 次，到期自动恢复免费版。</p>
-      <button class="primary" data-act="checkout" ${u.plan==="pro"||!state.config.sandbox?"disabled":""}>${!state.config.sandbox?"演示已关闭":u.plan==="pro"?"已开通":"模拟开通专业版"}</button>
+      ${state.config.sandbox?`<button class="primary" data-act="checkout" ${u.plan==="pro"?"disabled":""}>${u.plan==="pro"?"已开通":"模拟开通专业版"}</button>`:""}
     </section>
   </div>
-  <section class="panel orders"><h3>最近订单</h3>${orders.length?orders.map(order=>`
+  ${entitlements.redeemPanel(records)}
+  <section class="panel orders order-list"><h3>最近订单</h3>${orders.length?orders.map(order=>`
     <div class="history-row">
       <div>专业版 · ${price(order.amount)} · ${status[order.status]}<small>${when(order.created)} · ${order.id}</small></div>
       ${order.status==="pending"?`<div class="actions"><button class="plain danger" data-act="cancel-order" data-key="${order.id}">取消</button>${state.config.sandbox?'<button class="plain" data-act="checkout">继续</button>':""}</div>`:""}
@@ -311,21 +337,28 @@ function billingPage(orders){
 function adminPage(data){
   const c=data.counts;
   const max=Math.max(...data.daily.map(d=>d.jobs),1);
-  const labels={grant:"赠送",disable:"停用",enable:"启用","role:admin":"设为管理员","role:user":"设为用户"};
+  const labels={grant:"赠送",disable:"停用",enable:"启用","role:admin":"设为管理员","role:user":"设为用户",
+    "voucher:issue":"签发","voucher:revoke":"撤销兑换码","create-user":"创建用户","create-admin":"创建管理员","password":"本地重设密码"};
   return `${title("管理后台","统计包含已删除记录的成功次数。金额仅代表沙盒订单。")}
     <div class="stats">${[["用户数",c.accounts],["专业版用户",c.pro],["累计整理",c.jobs],["模拟成交",price(c.cents)]].map(([label,val])=>`<div class="panel"><small>${label}</small><b>${val}</b></div>`).join("")}</div>
+    <section class="panel voucher-banner between">
+      <div class="voucher-intro"><span class="gift-icon">${icon("gift")}</span>
+        <div><h3>兑换码管理</h3><small>批量签发额度或专业版，追踪兑换和撤销记录。</small></div>
+      </div>
+      <button class="primary" data-act="batches">管理兑换码 ${icon("arrow")}</button>
+    </section>
     <section class="panel"><h3>近 7 日整理次数 <small>UTC</small></h3>
     <div class="chart">${data.daily.map(d=>`<div><small>${new Date(d.date*1000).toISOString().slice(5,10)}</small><progress value="${d.jobs}" max="${max}" aria-label="整理次数"></progress><span>${d.jobs}</span></div>`).join("")}</div></section>
     <section class="panel orders">
       <form class="between search" id="search"><h3>用户管理 · ${data.total}</h3><div class="flex"><input type="search" name="search" aria-label="邮箱搜索" placeholder="搜索邮箱" value="${esc(state.search)}"><button class="outline">搜索</button></div></form>
       ${data.items.map(u=>`<div class="history-row">
-        <div>${esc(u.email)}<small>${names[u.plan]} · 余 ${u.balance} 次 · ${u.role==="admin"?"管理员":u.disabled?"已停用":"正常"}</small></div>
+        <div>${esc(u.email)}<small>#${u.id} · ${names[u.plan]} · 余 ${u.balance} 次 · ${u.role==="admin"?"管理员":u.disabled?"已停用":"正常"}</small></div>
         ${u.role==="admin"?"":`<div class="actions"><button class="plain" data-act="grant" data-key="${u.id}">赠送</button><button class="plain danger" data-act="${u.disabled?"enable":"disable"}" data-key="${u.id}">${u.disabled?"启用":"停用"}</button></div>`}
       </div>`).join("")||"<p>未找到用户</p>"}
       <div class="between"><button class="plain" data-act="prev-page" ${state.adminPage===1?"disabled":""}>上一页</button>第 ${state.adminPage} 页<button class="plain" data-act="next-page" ${state.adminPage*20>=data.total?"disabled":""}>下一页</button></div>
     </section>
     <section class="panel orders"><h3>最近管理操作</h3>
-      ${data.audit.map(a=>`<p>${esc(a.actor||"命令行")} → ${esc(a.target)} · ${labels[a.action]||"账号操作"} ${a.value?`${a.value} 次`:""}<small>${when(a.created)}</small></p>`).join("")}
+      ${data.audit.map(a=>`<p>${esc(a.actor||"命令行")}${a.actor===a.target?"":` → ${esc(a.target)}`} · ${labels[a.action]||"账号操作"} ${a.value?`${a.value} ${a.action.startsWith("voucher:")?"张":"次"}`:""}<small>${when(a.created)}</small></p>`).join("")}
     </section>`;
 }
 
@@ -416,6 +449,7 @@ async function handle(button){
     }
     case "next-page":state.adminPage++;workspace("admin");break;
     case "prev-page":state.adminPage--;workspace("admin");break;
+    default:await entitlements.click(button);
   }
 }
 
@@ -442,6 +476,7 @@ document.addEventListener("submit",async event=>{
   const form=event.target;
   const fields=Object.fromEntries(new FormData(form));
   const button=form.querySelector("button");
+  if(button.disabled)return;
   button.disabled=true;
   try{
     if(form.id==="auth"){
@@ -454,7 +489,7 @@ document.addEventListener("submit",async event=>{
     }else if(form.id==="admin-action"){
       await api("admin/users/"+form.dataset.key,{action:form.dataset.action,amount:Number(fields.amount||0)});
       modal.close();workspace("admin");toast("操作已记录");
-    }
+    }else await entitlements.submit(form, fields);
   }catch(error){
     const output=form.querySelector(".form-error");
     if(output)output.textContent=error.message;else toast(error.message);

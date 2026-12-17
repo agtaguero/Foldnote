@@ -8,4 +8,4 @@ if ! "$PYTHON" -c "import fastapi, uvicorn, pydantic, httpx; from pydantic impor
   PYTHON=.venv/bin/python
   "$PYTHON" -m pip install -r requirements.txt
 fi
-exec "$PYTHON" -m uvicorn kit.app:app --host "${HOST:-127.0.0.1}" --port "${PORT:-3002}" --no-proxy-headers
+exec "$PYTHON" -m uvicorn kit.app:app --host "${HOST:-127.0.0.1}" --port "${PORT:-3002}" --no-proxy-headers --no-access-log

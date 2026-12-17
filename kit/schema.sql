@@ -39,3 +39,35 @@ CREATE TABLE IF NOT EXISTS audit (
   id INTEGER PRIMARY KEY, actor INTEGER REFERENCES users(id),
   target INTEGER REFERENCES users(id), action TEXT NOT NULL, value INTEGER, created INTEGER NOT NULL
 );
+
+-- v2 is additive. Databases created without a user_version are v1.
+CREATE TABLE IF NOT EXISTS voucher_batches (
+  id TEXT PRIMARY KEY,
+  request_id TEXT NOT NULL,
+  creator INTEGER NOT NULL REFERENCES users(id),
+  label TEXT NOT NULL,
+  created INTEGER NOT NULL,
+  expires INTEGER NOT NULL CHECK(expires > created),
+  kind TEXT NOT NULL CHECK(kind IN ('pro','credits')),
+  amount INTEGER NOT NULL CHECK((kind='credits' AND amount BETWEEN 1 AND 1000)
+    OR (kind='pro' AND amount=1)),
+  quantity INTEGER NOT NULL CHECK(quantity BETWEEN 1 AND 100),
+  UNIQUE(creator,request_id)
+);
+CREATE TABLE IF NOT EXISTS vouchers (
+  id TEXT PRIMARY KEY,
+  batch_id TEXT NOT NULL REFERENCES voucher_batches(id),
+  code_digest TEXT NOT NULL UNIQUE,
+  suffix TEXT NOT NULL CHECK(length(suffix)=5),
+  redeemed_by INTEGER REFERENCES users(id),
+  redeemed_at INTEGER,
+  revoked_by INTEGER REFERENCES users(id),
+  revoked_at INTEGER,
+  CHECK((redeemed_by IS NULL) = (redeemed_at IS NULL)),
+  CHECK((revoked_by IS NULL) = (revoked_at IS NULL)),
+  CHECK(redeemed_at IS NULL OR revoked_at IS NULL)
+);
+CREATE INDEX IF NOT EXISTS vouchers_batch ON vouchers(batch_id);
+CREATE INDEX IF NOT EXISTS vouchers_user ON vouchers(redeemed_by,redeemed_at DESC);
+CREATE INDEX IF NOT EXISTS voucher_batches_created ON voucher_batches(created DESC);
+CREATE INDEX IF NOT EXISTS attempts_expiry ON attempts(resets);

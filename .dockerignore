@@ -6,3 +6,8 @@ __pycache__
 *.db*
 .git
 tests
+.env.public
+*.sqlite*
+*.csv
+deploy
+docs

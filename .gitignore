@@ -5,3 +5,6 @@ __pycache__/
 *.py[cod]
 *.db*
 .pytest_cache/
+.env.public
+*.sqlite*
+*.csv

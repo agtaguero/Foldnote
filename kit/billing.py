@@ -9,14 +9,11 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import Field, ValidationError
 
 from .auth import Payload, authorized
-from .storage import db, now, refresh, user_view, PLANS, PERIOD
+from .config import sandbox_enabled as sandbox
+from .storage import db, now, refresh, user_view, PLANS, activate_pro
 
 router = APIRouter(prefix="/api/billing")
 ORDER_TTL = 900
-
-
-def sandbox():
-    return os.getenv("BILLING_MODE", "sandbox") == "sandbox"
 
 
 def require_sandbox():
@@ -79,8 +76,7 @@ def settle(conn, order_id, event_id, amount, uid=None):
     stamp = now()
     conn.execute("UPDATE orders SET status='paid', event_id=?, paid=? WHERE id=?",
                  (event_id, stamp, order_id))
-    conn.execute("UPDATE users SET plan='pro',remaining=?,period_end=? WHERE id=?",
-                 (PLANS["pro"]["quota"], stamp+PERIOD, uid))
+    activate_pro(conn, uid, stamp)
     return user_view(refresh(conn, uid))
 
 

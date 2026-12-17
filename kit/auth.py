@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
+from .config import registration_open
 from .storage import DAY, PERIOD, PLANS, db, now, refresh, user_view
 
 router = APIRouter(prefix="/api")
@@ -91,6 +92,8 @@ def check_input(body, request):
 
 @router.post("/register", status_code=201)
 def register(body: Credentials, request: Request, response: Response):
+    if not registration_open():
+        raise HTTPException(403, "此站点已关闭自助注册，请联系管理员开通账号")
     email = check_input(body, request)
     hashed = password_hash(body.password)
     with db(write=True) as conn:
@@ -133,3 +136,45 @@ def logout(request: Request, response: Response):
         conn.execute("DELETE FROM sessions WHERE token_hash=?", (digest(request.cookies[COOKIE]),))
     response.delete_cookie(COOKIE, httponly=True, samesite="lax")
     return {"ok": True}
+
+
+class ChangePassword(Payload):
+    current_password: str = Field(min_length=10, max_length=128)
+    new_password: str = Field(min_length=10, max_length=128)
+
+
+@router.get("/account/security")
+def security_info(request: Request):
+    with authorized(request) as (conn, user):
+        current = digest(request.cookies[COOKIE])
+        row = conn.execute("""SELECT COUNT(*) AS sessions,
+                       MAX(CASE WHEN token_hash=? THEN expires END) AS expires
+                       FROM sessions WHERE user_id=? AND expires>?""", (current, user["id"], now())).fetchone()
+        return dict(row)
+
+
+@router.post("/account/revoke-others")
+def revoke_other_sessions(request: Request):
+    with authorized(request) as (conn, user):
+        count = conn.execute("DELETE FROM sessions WHERE user_id=? AND token_hash<>? AND expires>?",
+                             (user["id"], digest(request.cookies[COOKIE]), now())).rowcount
+        return {"revoked": count}
+
+
+@router.post("/account/password")
+def change_password(body: ChangePassword, request: Request, response: Response):
+    if not body.new_password.strip() or body.new_password == body.current_password:
+        raise HTTPException(422, "请设置一个与旧密码不同的新密码")
+    with authorized(request) as (_, user):
+        uid, old = user["id"], user["password"]
+    limit(f"password:{uid}", 5, 300)
+    if not secrets.compare_digest(password_hash(body.current_password, old.split(".")[0]), old):
+        raise HTTPException(403, "当前密码不正确")
+    replacement = password_hash(body.new_password)
+    # Hash outside the SQLite writer lock, then recheck the session in the write transaction.
+    with authorized(request) as (conn, user):
+        if user["id"] != uid or user["password"] != old:
+            raise HTTPException(409, "账号已变更，请重新登录")
+        conn.execute("UPDATE users SET password=? WHERE id=?", (replacement, uid))
+        conn.execute("DELETE FROM sessions WHERE user_id=?", (uid,))
+        return establish(conn, uid, request, response)
