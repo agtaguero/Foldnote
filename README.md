@@ -1,18 +1,22 @@
 # 叠笺 Foldnote
 
+[正式版本](https://github.com/agtaguero/Foldnote/releases) · [更新日志](CHANGELOG.md) · [开发指南](docs/DEVELOPMENT.md) · [路线图](docs/ROADMAP.md) · [CI](https://github.com/agtaguero/Foldnote/actions/workflows/ci.yml)
+
 一套 Linux 上可直接运行的单机 SaaS 脚手架。示例业务把会议笔记整理为纪要、待办或跟进邮件。FastAPI 提供 JSON API，SQLite 保存账号、套餐、额度、兑换码、历史和订单。前端使用原生 HTML、CSS 与 JavaScript，无需 Node 或外部 CDN。公开页支持中文与英文，工作台和后台使用中文。
 
 ![叠笺首页](docs/landing.png)
 
 [夜蓝首页](docs/night.png) · [手机预览](docs/mobile.png) · [工作台预览](docs/workspace.png) · [兑换码后台预览](docs/vouchers.png)
 
-**已有旧版数据库时**，先按[升级与备份说明](docs/operations.md)保存当前数据库，再启动新版本。新安装可直接运行。
+**从 1.0.0 升级到 1.1.0** 时，请在首次启动前按[升级与备份说明](docs/operations.md)备份原库。1.1.0 会把 SQLite 结构升级到 v2，加入一次性兑换码和账号安全管理功能。新安装可直接运行。
 
 [一次性兑换码与接口](docs/vouchers.md) · [账号、备份、升级与外部访问](docs/operations.md)
 
 ## 跑通第一笔模拟订单
 
 使用 Python 3.12、Bash 和带 venv 的 Linux 环境。以下命令都在本目录执行。
+
+可以克隆 `https://github.com/agtaguero/Foldnote.git`，或从 [Releases](https://github.com/agtaguero/Foldnote/releases) 下载同一版本的 `Foldnote-1.1.0-source.zip` 和 `SHA256SUMS`。在下载目录运行 `sha256sum -c SHA256SUMS`，校验通过后解压，进入包含 `run.sh` 的目录。
 
 ```bash
 chmod +x run.sh manage.sh
@@ -154,3 +158,6 @@ python3 tests/browser_regression.py
 - 真实计费需按所选平台实现服务端下单、平台验签、商户与交易校验、退款、对账和订阅生命周期。当前沙盒协议仅供本地联调。
 - SQLite 适用于单机。用 SQLite 备份 API 定期备份并测试还原，限制数据目录权限。多实例部署前更换共享数据库、限流和后台任务机制。
 
+## 项目维护
+
+[开发指南](docs/DEVELOPMENT.md) · [路线图](docs/ROADMAP.md) · [贡献流程](CONTRIBUTING.md) · [安全反馈](SECURITY.md) · [发布流程](docs/RELEASING.md) · [更新日志](CHANGELOG.md)
